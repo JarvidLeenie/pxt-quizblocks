@@ -9,7 +9,7 @@
  * JavaScript. See README.md.
  */
 
-//% color="#AA5585" icon="" block="QuizBlocks" weight=90
+//% color="#AA5585" icon="\uf128" block="QuizBlocks" weight=90
 //% groups='["Setup", "Question", "Display", "Sprites", "Answer", "Events"]'
 namespace quiz {
 
