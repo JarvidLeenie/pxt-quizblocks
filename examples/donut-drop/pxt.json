@@ -1,0 +1,20 @@
+{
+    "name": "Donut Drop",
+    "version": "0.0.1",
+    "description": "Catch the donut with the right answer. They fall faster after each one. Fifteen right answers win.",
+    "dependencies": {
+        "device": "*",
+        "quizblocks": "github:JarvidLeenie/pxt-quizblocks"
+    },
+    "files": [
+        "main.blocks",
+        "main.ts",
+        "README.md"
+    ],
+    "supportedTargets": [
+        "arcade"
+    ],
+    "target": "arcade",
+    "preferredEditor": "blocksprj",
+    "public": true
+}

@@ -1,13 +1,20 @@
 {
-    "name": "space-invaders-quiz",
-    "version": "0.0.0",
-    "description": "QuizBlocks demo: a Space Invaders style quiz game.",
-    "files": [
-        "main.ts"
-    ],
+    "name": "Space Invaders",
+    "version": "0.0.1",
+    "description": "Left and Right move, A fires. Shoot the alien with the right answer.",
     "dependencies": {
         "device": "*",
         "quizblocks": "github:JarvidLeenie/pxt-quizblocks"
     },
-    "public": false
+    "files": [
+        "main.blocks",
+        "main.ts",
+        "README.md"
+    ],
+    "supportedTargets": [
+        "arcade"
+    ],
+    "target": "arcade",
+    "preferredEditor": "blocksprj",
+    "public": true
 }

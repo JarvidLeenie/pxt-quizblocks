@@ -1,0 +1,313 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="/:jI(R~S6SUG9Jd1G`,d" type="quiz_on_new_question">
+<statement name="HANDLER">
+<block id="=aGPT.Uq7BPl2s/=LDX?" type="quiz_scatter_answer_sprites">
+<value name="image">
+<shadow type="screen_image_picker"/>
+<block type="tileset_tile_picker">
+<field name="tile">sprites.dungeon.chestClosed</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+</block>
+</statement>
+<comment pinned="false">Maze game&#58; walk to the treasure chest with the right answer and avoid the bat.</comment>
+</block>
+<block id="_e_hyZx=+oYe.}`CeOF$" type="spritesoverlap">
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+<value name="otherKind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+<value name="HANDLER_DRAG_PARAM_sprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">sprite</field>
+</block>
+</value>
+<value name="HANDLER_DRAG_PARAM_otherSprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+<statement name="HANDLER">
+<block id="sj0Ng,3{aN%kSmW[n,p!" type="quiz_submit_sprite">
+<value name="s">
+<shadow type="variables_get"/>
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+</block>
+</statement>
+</block>
+<block id="X4*h8,8VfQjyj|6d$uk:" type="spritesoverlap">
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+<value name="otherKind">
+<shadow type="spritekind">
+<field name="MEMBER">Enemy</field>
+</shadow>
+</value>
+<value name="HANDLER_DRAG_PARAM_sprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">sprite</field>
+</block>
+</value>
+<value name="HANDLER_DRAG_PARAM_otherSprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+<statement name="HANDLER">
+<block id="MiL9e(|Z}3=HG?i^oUN{" type="hudChangeLifeBy">
+<value name="value">
+<shadow type="math_number">
+<field name="NUM">-1</field>
+</shadow>
+</value>
+<next>
+<block id="Q.q$;2^4s%#tOpHPvk`w" type="spritesetpos">
+<value name="sprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+<value name="x">
+<shadow type="positionPicker">
+<field name="index">136</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="positionPicker">
+<field name="index">88</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</statement>
+</block>
+<block id="c6X:eP.O_h=WLb!4PJwr" type="gameonscore">
+<value name="score">
+<shadow type="math_number">
+<field name="NUM">10</field>
+</shadow>
+</value>
+<statement name="HANDLER">
+<block id="YLtliUo0-J5vjl,V`DD2" type="gameOver2">
+<value name="win">
+<shadow type="toggleWinLose">
+<field name="win">true</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start">
+<statement name="HANDLER">
+<block id="K$tON?%/(@,gQNyZ,Jb8" type="tilemap_editor">
+<field name="tilemap">tiles.createTilemap&#38;&#35;40&#59;hex&#38;&#35;96&#59;0a0008000202020202020202020202010101010101010102020102020102020102020201010101010101010202010201020201020102020101010101010101020201020201010202010202020202020202020202&#38;&#35;96&#59;&#38;&#35;44&#59; img&#38;&#35;96&#59;&#38;&#35;10&#59;    2 2 2 2 2 2 2 2 2 2&#38;&#35;10&#59;    2 . . . . . . . . 2&#38;&#35;10&#59;    2 . 2 2 . 2 2 . 2 2&#38;&#35;10&#59;    2 . . . . . . . . 2&#38;&#35;10&#59;    2 . 2 . 2 2 . 2 . 2&#38;&#35;10&#59;    2 . . . . . . . . 2&#38;&#35;10&#59;    2 . 2 2 . . 2 2 . 2&#38;&#35;10&#59;    2 2 2 2 2 2 2 2 2 2&#38;&#35;10&#59;    &#38;&#35;96&#59;&#38;&#35;44&#59; &#38;&#35;91&#59;img&#38;&#35;96&#59;&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    . . . . . . . . . . . . . . . .&#38;&#35;10&#59;    &#38;&#35;96&#59;&#38;&#35;44&#59; sprites.castle.tilePath5&#38;&#35;44&#59; sprites.castle.tileDarkGrass1&#38;&#35;93&#59;&#38;&#35;44&#59; TileScale.Sixteen&#38;&#35;41&#59;</field>
+<next>
+<block id="y=MiUJYNwAxx](5Rk/;{" type="quiz_set_math_operation">
+<field name="op">quiz.MathOperation.Addition</field>
+<next>
+<block id="^*a@=Z3M((0:35Aa!l#(" type="quiz_set_number_range">
+<value name="min">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<value name="max">
+<shadow type="math_number">
+<field name="NUM">20</field>
+</shadow>
+</value>
+<next>
+<block id="Z3Lm2UYYiojg]#?x@u%7" type="quiz_set_number_of_choices">
+<value name="count">
+<shadow type="math_number_minmax">
+<mutation min="2" max="6" label="Count" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="DpS1Of%{y{BXoZNJn/+7" type="quiz_keep_score">
+<value name="lives">
+<shadow type="math_number_minmax">
+<mutation min="1" max="10" label="Lives" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="2^sEl^8{dm;y9}|0C{TB" type="quiz_show_question">
+<value name="y">
+<shadow type="math_number_minmax">
+<mutation min="0" max="110" label="Y" />
+<field name="SLIDER">2</field>
+</shadow>
+</value>
+<next>
+<block id="z?zOJ:vF/T;8yyf*G0sx" type="variables_set">
+<field name="VAR">hero</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="spritescreate">
+<value name="img">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.castle.princessFront0</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+</block>
+</value>
+<next>
+<block id="85V,E+XqGc6(fFDTV2e7" type="spritesetpos">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">hero</field>
+</block>
+</value>
+<value name="x">
+<shadow type="positionPicker">
+<field name="index">24</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="positionPicker">
+<field name="index">88</field>
+</shadow>
+</value>
+<next>
+<block id="=Rw;3+MOYX^U{H1]1x;@" type="game_control_sprite">
+<mutation _expanded="2" />
+<value name="sprite">
+<shadow type="variables_get">
+<field name="VAR">hero</field>
+</shadow>
+</value>
+<value name="vx">
+<shadow type="spriteSpeedPicker">
+<field name="speed">80</field>
+</shadow>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker">
+<field name="speed">80</field>
+</shadow>
+</value>
+<next>
+<block id="_9:LOJU!AI^s!m7F5e)_" type="variables_set">
+<field name="VAR">bat</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="spritescreate">
+<value name="img">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.builtin.forestBat0</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Enemy</field>
+</shadow>
+</value>
+</block>
+</value>
+<next>
+<block id="6;ePvQvfmWOQU|p9IQcW" type="spritesetpos">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">bat</field>
+</block>
+</value>
+<value name="x">
+<shadow type="positionPicker">
+<field name="index">136</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="positionPicker">
+<field name="index">24</field>
+</shadow>
+</value>
+<next>
+<block id="g?O[Jm64jS@4#ULJyGHf" type="spritesetvel">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">bat</field>
+</block>
+</value>
+<value name="vx">
+<shadow type="spriteSpeedPicker">
+<field name="speed">40</field>
+</shadow>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker">
+<field name="speed">30</field>
+</shadow>
+</value>
+<next>
+<block id="660`iuU6^D4HX^(pCs,T" type="spritesetsetbounceonwall">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">bat</field>
+</block>
+</value>
+<value name="on">
+<shadow type="toggleOnOff">
+<field name="on">true</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

@@ -1,0 +1,237 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="1Fa1,?O0?]^XnSu-1QGp" type="quiz_on_new_question">
+<statement name="HANDLER">
+<block id="`:rx|Z?J-Iy{Wd2I*fh|" type="quiz_spawn_answer_sprites">
+<value name="image">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.food.smallDonut</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="math_number">
+<field name="NUM">30</field>
+</shadow>
+</value>
+<next>
+<block id="9h/092n!L,sDl_ofA$EG" type="quiz_move_answer_sprites">
+<value name="vx">
+<shadow type="spriteSpeedPicker">
+<field name="speed">0</field>
+</shadow>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker"/>
+<block type="variables_get">
+<field name="VAR">speed</field>
+</block>
+</value>
+</block>
+</next>
+</block>
+</statement>
+<comment pinned="false">Falling game&#58; catch the donut with the right answer.</comment>
+</block>
+<block id="|BCM/k]trb1u,Uw92(*D" type="quiz_on_correct">
+<statement name="HANDLER">
+<block id="6r8VHE3cjH-6q6:79[+9" type="variables_change">
+<field name="VAR">speed</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="6j7H}S2ERp{}vR;G5^t5" type="spritesoverlap">
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+<value name="otherKind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+<value name="HANDLER_DRAG_PARAM_sprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">sprite</field>
+</block>
+</value>
+<value name="HANDLER_DRAG_PARAM_otherSprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+<statement name="HANDLER">
+<block id="BM0zBIeszCYVDy{YK#1y" type="quiz_submit_sprite">
+<value name="s">
+<shadow type="variables_get"/>
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+</block>
+</statement>
+</block>
+<block id="]y~QfV(CG)Gq2;Aw.Q2a" type="gameonscore">
+<value name="score">
+<shadow type="math_number">
+<field name="NUM">15</field>
+</shadow>
+</value>
+<statement name="HANDLER">
+<block id="VkZz:yC~Rr9^{t@/(nq@" type="gameOver2">
+<value name="win">
+<shadow type="toggleWinLose">
+<field name="win">true</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start">
+<statement name="HANDLER">
+<block id="M-;Vs.7w}F@LbWB5WKt{" type="variables_set">
+<field name="VAR">speed</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">15</field>
+</shadow>
+</value>
+<next>
+<block id="7}#wm[7Z%OmBHQe:mtBR" type="gamesetbackgroundcolor">
+<value name="color">
+<shadow type="colorindexpicker">
+<field name="index">8</field>
+</shadow>
+</value>
+<next>
+<block id="#8xZr;aSKj=wHKkHob@9" type="quiz_set_math_operation">
+<field name="op">quiz.MathOperation.Subtraction</field>
+<next>
+<block id="(x^W,TUXW#8fGl8~7x-V" type="quiz_set_number_range">
+<value name="min">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<value name="max">
+<shadow type="math_number">
+<field name="NUM">12</field>
+</shadow>
+</value>
+<next>
+<block id="X)pdVRJm1eXJ)3nJ2]kP" type="quiz_keep_score">
+<value name="lives">
+<shadow type="math_number_minmax">
+<mutation min="1" max="10" label="Lives" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="U611?9bs-FB#3B1-VVng" type="quiz_show_question">
+<value name="y">
+<shadow type="math_number_minmax">
+<mutation min="0" max="110" label="Y" />
+<field name="SLIDER">2</field>
+</shadow>
+</value>
+<next>
+<block id="*QbDl!K)0:!]V9Z;[==-" type="variables_set">
+<field name="VAR">cat</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="spritescreate">
+<value name="img">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.builtin.cat0</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+</block>
+</value>
+<next>
+<block id="AHArCkuxruK}HHMlwb,q" type="spritesetpos">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">cat</field>
+</block>
+</value>
+<value name="x">
+<shadow type="positionPicker">
+<field name="index">80</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="positionPicker">
+<field name="index">108</field>
+</shadow>
+</value>
+<next>
+<block id="QlC_^-d}tQfi.2S7BtKt" type="spritesetsetstayinscreen">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">cat</field>
+</block>
+</value>
+<value name="on">
+<shadow type="toggleOnOff">
+<field name="on">true</field>
+</shadow>
+</value>
+<next>
+<block id="p;,lEs6ARqh=heiER.pk" type="game_control_sprite">
+<mutation _expanded="2" />
+<value name="sprite">
+<shadow type="variables_get">
+<field name="VAR">cat</field>
+</shadow>
+</value>
+<value name="vx">
+<shadow type="spriteSpeedPicker">
+<field name="speed">120</field>
+</shadow>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker">
+<field name="speed">0</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

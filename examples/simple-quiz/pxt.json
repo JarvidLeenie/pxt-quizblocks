@@ -1,13 +1,20 @@
 {
-    "name": "simple-quiz",
-    "version": "0.0.0",
-    "description": "QuizBlocks demo: a minimal A-or-B quiz game.",
-    "files": [
-        "main.ts"
-    ],
+    "name": "Times Table Quiz",
+    "version": "0.0.1",
+    "description": "Up and Down choose, A answers. The smallest possible game: four blocks.",
     "dependencies": {
         "device": "*",
         "quizblocks": "github:JarvidLeenie/pxt-quizblocks"
     },
-    "public": false
+    "files": [
+        "main.blocks",
+        "main.ts",
+        "README.md"
+    ],
+    "supportedTargets": [
+        "arcade"
+    ],
+    "target": "arcade",
+    "preferredEditor": "blocksprj",
+    "public": true
 }

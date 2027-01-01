@@ -1,0 +1,48 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start">
+<statement name="HANDLER">
+<block id="N2o;*2XzX?Z3_QB#XCqJ" type="quiz_set_math_operation">
+<field name="op">quiz.MathOperation.Multiplication</field>
+<next>
+<block id="{r.yUs9wfMowfu0,)K77" type="quiz_set_number_range">
+<value name="min">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<value name="max">
+<shadow type="math_number">
+<field name="NUM">10</field>
+</shadow>
+</value>
+<next>
+<block id="LyVzH?pE*82CM2(ULn4R" type="quiz_keep_score">
+<value name="lives">
+<shadow type="math_number_minmax">
+<mutation min="1" max="10" label="Lives" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="[XN93F^u;mQmy!J~8iWg" type="quiz_show_panel">
+<value name="x">
+<shadow type="math_number">
+<field name="NUM">4</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="math_number">
+<field name="NUM">20</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+<comment pinned="false">A complete multiplication quiz. Up&#47;Down choose&#44; A answers.</comment>
+</block>
+</statement>
+</block>
+</xml>

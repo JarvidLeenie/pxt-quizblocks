@@ -72,6 +72,9 @@ namespace quiz {
 
     // Sprites created by spawnAnswerSprites(); destroyed after each answer.
     let answerSprites: Sprite[] = [];
+    // True once "move answer sprites" was used for the current sprites.
+    let answersMoving = false;
+    let answersMadeAt = 0;
 
     function randomInt(min: number, max: number): number {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -91,8 +94,8 @@ namespace quiz {
         switch (op) {
             case MathOperation.Addition: return "+";
             case MathOperation.Subtraction: return "-";
-            case MathOperation.Division: return "/";
-            default: return "x";
+            case MathOperation.Division: return "÷";
+            default: return "×";
         }
     }
 
@@ -146,25 +149,27 @@ namespace quiz {
         return { text: text, op: op, a: a, b: b, correct: evaluate(op, a, b) };
     }
 
-    // Plausible wrong answers built generically from the operation: the
-    // result when one operand is off by one, neighbouring values, and
-    // transposed digits. Every candidate is a whole, non-negative number.
+    // Plausible wrong answers: off-by-one slips, one operand off by one
+    // (the neighbouring times-table entry), a forgotten or extra ten, and
+    // swapped digits. The last two are only used where they stay close
+    // enough to the answer to be tempting.
     function distractorCandidates(op: MathOperation, a: number, b: number, correct: number): number[] {
         const raw = [
             correct + 1, correct - 1,
-            correct + 2, correct - 2,
-            correct + 10, correct - 10
+            correct + 2, correct - 2
         ];
         if (a - 1 >= 0) raw.push(evaluate(op, a - 1, b));
-        if (a + 1 < 100000) raw.push(evaluate(op, a + 1, b));
+        raw.push(evaluate(op, a + 1, b));
         if (b - 1 >= 0) raw.push(evaluate(op, a, b - 1));
-        if (b + 1 < 100000) raw.push(evaluate(op, a, b + 1));
-
+        raw.push(evaluate(op, a, b + 1));
+        if (correct >= 20) {
+            raw.push(correct + 10);
+            raw.push(correct - 10);
+        }
         if (correct >= 10 && correct <= 99) {
-            const tens = Math.floor(correct / 10);
-            const ones = correct % 10;
-            if (tens !== ones) {
-                raw.push(ones * 10 + tens);
+            const swapped = (correct % 10) * 10 + Math.floor(correct / 10);
+            if (Math.abs(swapped - correct) <= 18) {
+                raw.push(swapped);
             }
         }
 
@@ -269,7 +274,10 @@ namespace quiz {
         if (!hasFiredInitialQuestion) {
             hasFiredInitialQuestion = true;
             fireHandlers(newQuestionHandlers);
+        } else if (!submitting && correctSpriteIsGone()) {
+            finishQuestion(false);
         }
+        unblockAnswerSprites();
     });
 
     // Called after a setup block changes. Replaces the current question so a
@@ -298,6 +306,97 @@ namespace quiz {
             answerSprites[i].destroy();
         }
         answerSprites = [];
+        answersMoving = false;
+    }
+
+    // Makes one labelled sprite per choice. Callers position them.
+    function makeAnswerSprites(image: Image, kind: number): Sprite[] {
+        destroyAnswerSprites();
+        const list = currentQuestion.choices;
+        for (let i = 0; i < list.length; i++) {
+            const s = sprites.create(image, kind);
+            s.data["quizChoice"] = i;
+            s.sayText(list[i]);
+            answerSprites.push(s);
+        }
+        answersMadeAt = game.runtime();
+        return answerSprites;
+    }
+
+    // An answer that appears on top of the player must not count as chosen.
+    // It is ignored until the player has moved off it.
+    function unblockAnswerSprites() {
+        for (let i = 0; i < answerSprites.length; i++) {
+            const s = answerSprites[i];
+            if (s.data["quizBlocked"]) {
+                const players = sprites.allOfKind(SpriteKind.Player);
+                let touching = false;
+                for (let j = 0; j < players.length; j++) {
+                    if (players[j].overlapsWith(s)) {
+                        touching = true;
+                    }
+                }
+                s.data["quizBlocked"] = touching;
+            }
+        }
+    }
+
+    // Possible spots for scattered answers, in random order: open tiles when
+    // the game has a tilemap, otherwise points on the screen that leave room
+    // for the question and the speech bubbles.
+    function openSpots(): { x: number; y: number }[] {
+        const spots: { x: number; y: number }[] = [];
+        if (game.currentScene().tileMap) {
+            const map = game.currentScene().tileMap.data;
+            const cols = map.width;
+            for (let c = 0; c < cols; c++) {
+                for (let r = 0; r < map.height; r++) {
+                    const loc = tiles.getTileLocation(c, r);
+                    // The top rows would put labels behind the score and question.
+                    if (loc.y >= 32 && !tiles.tileAtLocationIsWall(loc)) {
+                        spots.push({ x: loc.x, y: loc.y });
+                    }
+                }
+            }
+        } else {
+            for (let i = 0; i < 60; i++) {
+                spots.push({
+                    x: randomInt(16, screen.width - 16),
+                    y: randomInt(44, screen.height - 12)
+                });
+            }
+        }
+        return shuffle(spots);
+    }
+
+    function isFarFrom(spot: { x: number; y: number }, others: Sprite[], distance: number): boolean {
+        for (let i = 0; i < others.length; i++) {
+            const dx = others[i].x - spot.x;
+            const dy = others[i].y - spot.y;
+            if (dx * dx + dy * dy < distance * distance) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // The correct answer can no longer be reached: it was moved off the
+    // screen or destroyed without being submitted.
+    function correctSpriteIsGone(): boolean {
+        const s = answerSprites[currentQuestion.correctIndex];
+        if (!s) {
+            return false;
+        }
+        if (s.flags & sprites.Flag.Destroyed) {
+            return true;
+        }
+        if (!answersMoving) {
+            return false;
+        }
+        const left = scene.cameraProperty(CameraProperty.Left);
+        const top = scene.cameraProperty(CameraProperty.Top);
+        return (s.vx < 0 && s.right < left) || (s.vx > 0 && s.left > left + screen.width) ||
+            (s.vy < 0 && s.bottom < top) || (s.vy > 0 && s.top > top + screen.height);
     }
 
     function printCentered(text: string, y: number, color: number) {
@@ -328,7 +427,7 @@ namespace quiz {
     }
 
     /**
-     * The current question's text, e.g. "7 x 8 = ?"
+     * The current question's text, e.g. "7 × 8 = ?"
      */
     //% blockId=quiz_question block="question"
     //% group="Question" weight=100
@@ -535,22 +634,84 @@ namespace quiz {
     //% y.defl=40
     //% group="Sprites" weight=80
     export function spawnAnswerSprites(image: Image, kind: number, y: number): void {
-        destroyAnswerSprites();
-        const list = currentQuestion.choices;
-        const n = list.length;
-        const spacing = Math.floor(screen.width / n);
-        for (let i = 0; i < n; i++) {
-            const s = sprites.create(image, kind);
-            s.setPosition(i * spacing + Math.floor(spacing / 2), y);
-            s.data["quizChoice"] = i;
-            s.sayText(list[i]);
-            answerSprites.push(s);
+        const made = makeAnswerSprites(image, kind);
+        const spacing = Math.floor(screen.width / made.length);
+        const left = scene.cameraProperty(CameraProperty.Left);
+        for (let i = 0; i < made.length; i++) {
+            made[i].setPosition(left + i * spacing + Math.floor(spacing / 2), y);
         }
     }
 
     /**
+     * Creates one sprite per answer choice, stacked from top to bottom at the
+     * given distance from the left. Use a distance a little over the screen
+     * width, such as 170, and then "move answer sprites" to bring them in from
+     * the right.
+     * @param image the picture for each answer sprite
+     * @param kind the sprite kind, eg: SpriteKind.Food
+     * @param x distance from the left edge, eg: 150
+     */
+    //% blockId=quiz_spawn_answer_column block="spawn answer sprites with %image=screen_image_picker of kind %kind=spritekind in column at x %x"
+    //% x.defl=150
+    //% group="Sprites" weight=78
+    export function spawnAnswerColumn(image: Image, kind: number, x: number): void {
+        const made = makeAnswerSprites(image, kind);
+        // Leave the top of the screen free for the question.
+        const spacing = Math.floor((screen.height - 20) / made.length);
+        const left = scene.cameraProperty(CameraProperty.Left);
+        for (let i = 0; i < made.length; i++) {
+            made[i].setPosition(left + x, 24 + i * spacing + Math.floor(spacing / 2));
+        }
+    }
+
+    /**
+     * Creates one sprite per answer choice at random places, apart from each
+     * other and away from the player. In a game with a tilemap they are placed
+     * on tiles that are not walls.
+     * @param image the picture for each answer sprite
+     * @param kind the sprite kind, eg: SpriteKind.Food
+     */
+    //% blockId=quiz_scatter_answer_sprites block="spawn answer sprites with %image=screen_image_picker of kind %kind=spritekind at random places"
+    //% group="Sprites" weight=76
+    export function scatterAnswerSprites(image: Image, kind: number): void {
+        const players = sprites.allOfKind(SpriteKind.Player);
+        const made = makeAnswerSprites(image, kind);
+        const spots = openSpots();
+        const placed: Sprite[] = [];
+        // Prefer wide gaps, and settle for smaller ones when space is tight.
+        for (let gap = 44; gap >= 0 && placed.length < made.length; gap -= 11) {
+            for (let i = 0; i < spots.length && placed.length < made.length; i++) {
+                if (isFarFrom(spots[i], placed, gap) && isFarFrom(spots[i], players, gap)) {
+                    const s = made[placed.length];
+                    s.setPosition(spots[i].x, spots[i].y);
+                    placed.push(s);
+                }
+            }
+        }
+    }
+
+    /**
+     * Makes the answer sprites move. Use it right after a "spawn answer
+     * sprites" block. If the correct answer leaves the screen, the question
+     * counts as answered wrong and a new one appears.
+     * @param vx sideways speed, eg: 0
+     * @param vy downward speed, eg: 20
+     */
+    //% blockId=quiz_move_answer_sprites block="move answer sprites vx %vx vy %vy"
+    //% vx.shadow=spriteSpeedPicker vy.shadow=spriteSpeedPicker
+    //% vx.defl=0 vy.defl=20
+    //% group="Sprites" weight=74
+    export function moveAnswerSprites(vx: number, vy: number): void {
+        for (let i = 0; i < answerSprites.length; i++) {
+            answerSprites[i].setVelocity(vx, vy);
+        }
+        answersMoving = true;
+    }
+
+    /**
      * Submits the answer that a sprite made by "spawn answer sprites" stands for.
-     * Use it in an overlap or hit handler.
+     * Use it in an overlap handler. An answer that appeared on top of the
+     * player is ignored until the player moves off it.
      * @param s the sprite that was hit
      */
     //% blockId=quiz_submit_sprite block="submit choice of sprite %s=variables_get(otherSprite)"
@@ -560,7 +721,11 @@ namespace quiz {
             return;
         }
         const index = s.data["quizChoice"];
-        if (index === undefined) {
+        if (index === undefined || s.data["quizBlocked"]) {
+            return;
+        }
+        if (game.runtime() - answersMadeAt < 100) {
+            s.data["quizBlocked"] = true;
             return;
         }
         submitChoice(index);
@@ -585,9 +750,12 @@ namespace quiz {
         if (isInvalidIndex(index, currentQuestion.choices.length)) {
             return;
         }
-        submitting = true;
+        finishQuestion(index === currentQuestion.correctIndex);
+    }
 
-        const wasCorrect = index === currentQuestion.correctIndex;
+    // Scores the current question, fires its events, and makes the next one.
+    function finishQuestion(wasCorrect: boolean) {
+        submitting = true;
         feedbackText = wasCorrect ? "Correct!" :
             currentQuestion.text.replace("?", answer());
         feedbackColor = wasCorrect ? 7 : 2;
