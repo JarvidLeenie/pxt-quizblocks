@@ -1,32 +1,37 @@
 /**
  * QuizBlocks
  *
- * Turns almost any MakeCode Arcade game into an educational quiz game.
- * Game code reads the current question/choices, shows them however it
- * likes (sprites, text, speech bubbles, ...), and calls submitChoice()
- * when the player picks an answer. See README.md for full docs.
+ * Turns a MakeCode Arcade game into a mental-arithmetic game. Pick an
+ * operation and a number range, then either draw the built-in answer panel
+ * (one call) or spawn answer sprites (one call). Player answers are routed
+ * through quiz.submitChoice(), which fires onCorrect / onIncorrect and
+ * prepares the next question. Every block in this file is usable without
+ * JavaScript. See README.md.
  */
 
-//% color="#AA5585" icon="" block="QuizBlocks" weight=90
-//% groups='["Question", "Setup", "Answer", "Events"]'
+//% color="#AA5585" icon="" block="QuizBlocks" weight=90
+//% groups='["Setup", "Question", "Display", "Sprites", "Answer", "Events"]'
 namespace quiz {
 
     /**
-     * Topics that QuizBlocks can generate questions for.
-     * Only Multiplication is implemented in this release; the enum exists
-     * so future topics (Addition, Subtraction, Division, ...) can be added
-     * without changing any existing block signatures.
+     * The arithmetic operation for generated questions.
      */
     export enum MathOperation {
+        //% block="addition"
+        Addition = 0,
+        //% block="subtraction"
+        Subtraction = 1,
         //% block="multiplication"
-        Multiplication = 0
+        Multiplication = 2,
+        //% block="division"
+        Division = 3
     }
 
-    // One in-flight question: the public-facing text/choices plus the
-    // internal data (a, b, correct) needed to rebuild choices when the
-    // player changes the number of choices mid-question.
+    // One in-flight question: the player-facing text and choices, plus the
+    // operands needed to evaluate and rebuild them.
     class QuizQuestion {
         text: string;
+        op: MathOperation;
         a: number;
         b: number;
         correct: number;
@@ -37,17 +42,36 @@ namespace quiz {
     const MIN_CHOICES = 2;
     const MAX_CHOICES = 6;
     const DEFAULT_CHOICES = 4;
-    const MAX_DISTRACTOR_SPREAD = 1000;
+    const DEFAULT_MIN = 1;
+    const DEFAULT_MAX = 12;
+    const FEEDBACK_MS = 1200;
+    const PANEL_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
     let numChoices = DEFAULT_CHOICES;
     let operation = MathOperation.Multiplication;
+    let rangeMin = DEFAULT_MIN;
+    let rangeMax = DEFAULT_MAX;
     let submitting = false;
-    let lastA = -1;
-    let lastB = -1;
+    let lastText = "";
 
     let correctHandlers: (() => void)[] = [];
     let incorrectHandlers: (() => void)[] = [];
     let newQuestionHandlers: (() => void)[] = [];
+
+    // Answer panel state.
+    let panelShown = false;
+    let panelX = 4;
+    let panelY = 20;
+    let panelSelected = 0;
+    let bannerShown = false;
+    let bannerY = 2;
+    let keepingScore = false;
+    let feedbackText = "";
+    let feedbackColor = 1;
+    let feedbackUntil = 0;
+
+    // Sprites created by spawnAnswerSprites(); destroyed after each answer.
+    let answerSprites: Sprite[] = [];
 
     function randomInt(min: number, max: number): number {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -63,35 +87,78 @@ namespace quiz {
         return arr;
     }
 
-    function pickFactors(): { a: number; b: number } {
-        let a = randomInt(1, 12);
-        let b = randomInt(1, 12);
-        let attempts = 0;
-        // Best-effort: avoid repeating the exact same question twice in a row.
-        while (a === lastA && b === lastB && attempts < 5) {
-            a = randomInt(1, 12);
-            b = randomInt(1, 12);
-            attempts++;
+    function symbolFor(op: MathOperation): string {
+        switch (op) {
+            case MathOperation.Addition: return "+";
+            case MathOperation.Subtraction: return "-";
+            case MathOperation.Division: return "/";
+            default: return "x";
         }
-        lastA = a;
-        lastB = b;
-        return { a, b };
     }
 
-    // Plausible wrong answers: off-by-one factor mistakes, common
-    // off-by-a/off-by-b slip-ups, nearby numbers, and transposed digits.
-    function multiplicationDistractorCandidates(a: number, b: number, correct: number): number[] {
+    // The true result of `a op b` for the current operation. Only called
+    // with operands that the generator has already made valid.
+    function evaluate(op: MathOperation, a: number, b: number): number {
+        switch (op) {
+            case MathOperation.Addition: return a + b;
+            case MathOperation.Subtraction: return a - b;
+            case MathOperation.Division: return a / b;
+            default: return a * b;
+        }
+    }
+
+    function isPlausibleAnswer(v: number): boolean {
+        return v >= 0 && v < 100000 && v == Math.floor(v);
+    }
+
+    // Picks operands so the answer is always a whole number that is valid
+    // for the operation (no negative subtraction results, no division by
+    // zero, no fractional quotients). Retries to avoid repeating a question.
+    function generateQuestionData(): { text: string; op: MathOperation; a: number; b: number; correct: number } {
+        const op = operation;
+        const lo = rangeMin;
+        const hi = rangeMax;
+        let a = 0;
+        let b = 0;
+        let text = "";
+        for (let attempt = 0; attempt < 5; attempt++) {
+            if (op == MathOperation.Division) {
+                // Build the dividend from a divisor and a whole quotient.
+                const divisorLo = lo < 1 ? 1 : lo;
+                b = randomInt(divisorLo, hi);
+                const quotient = randomInt(divisorLo, hi);
+                a = b * quotient;
+            } else {
+                a = randomInt(lo, hi);
+                b = randomInt(lo, hi);
+                if (op == MathOperation.Subtraction && a < b) {
+                    const tmp = a;
+                    a = b;
+                    b = tmp;
+                }
+            }
+            text = a + " " + symbolFor(op) + " " + b + " = ?";
+            if (text != lastText) {
+                break;
+            }
+        }
+        lastText = text;
+        return { text: text, op: op, a: a, b: b, correct: evaluate(op, a, b) };
+    }
+
+    // Plausible wrong answers built generically from the operation: the
+    // result when one operand is off by one, neighbouring values, and
+    // transposed digits. Every candidate is a whole, non-negative number.
+    function distractorCandidates(op: MathOperation, a: number, b: number, correct: number): number[] {
         const raw = [
-            a * (b + 1), a * (b - 1),
-            (a + 1) * b, (a - 1) * b,
-            a * b + a, a * b - a,
-            a * b + b, a * b - b,
-            (a + 1) * (b + 1), (a - 1) * (b - 1),
-            a * (b + 2), a * (b - 2),
             correct + 1, correct - 1,
             correct + 2, correct - 2,
             correct + 10, correct - 10
         ];
+        if (a - 1 >= 0) raw.push(evaluate(op, a - 1, b));
+        if (a + 1 < 100000) raw.push(evaluate(op, a + 1, b));
+        if (b - 1 >= 0) raw.push(evaluate(op, a, b - 1));
+        if (b + 1 < 100000) raw.push(evaluate(op, a, b + 1));
 
         if (correct >= 10 && correct <= 99) {
             const tens = Math.floor(correct / 10);
@@ -105,7 +172,7 @@ namespace quiz {
         const result: number[] = [];
         for (let i = 0; i < raw.length; i++) {
             const v = raw[i];
-            if (v > 0 && v !== correct && !seen[v]) {
+            if (isPlausibleAnswer(v) && v !== correct && !seen[v]) {
                 seen[v] = true;
                 result.push(v);
             }
@@ -126,53 +193,38 @@ namespace quiz {
             }
         }
 
-        // Fallback for when there aren't enough plausible candidates
-        // (small factors, large choice counts): fabricate distinct,
-        // positive values near the correct answer.
+        // Fallback when plausible candidates run out (small ranges, many
+        // choices): fabricate distinct non-negative values near the answer.
         let spread = 1;
-        while (chosen.length < count - 1 && spread < MAX_DISTRACTOR_SPREAD) {
+        while (chosen.length < count - 1 && spread < 1000) {
             const low = correct - spread;
             const high = correct + spread;
             for (let v = low; v <= high && chosen.length < count - 1; v++) {
-                if (v > 0 && !used[v]) {
+                if (v >= 0 && !used[v]) {
                     used[v] = true;
                     chosen.push(v);
                 }
             }
             spread++;
         }
-
         return chosen;
     }
 
-    function buildChoices(a: number, b: number, correct: number, count: number): { choices: string[]; correctIndex: number } {
-        const candidates = multiplicationDistractorCandidates(a, b, correct);
+    function buildChoices(op: MathOperation, a: number, b: number, correct: number, count: number): { choices: string[]; correctIndex: number } {
+        const candidates = distractorCandidates(op, a, b, correct);
         const distractors = fillDistractors(candidates, correct, count);
         const values = shuffle([correct].concat(distractors));
         const correctIndex = values.indexOf(correct);
         const choices = values.map(v => v.toString());
-        return { choices, correctIndex };
-    }
-
-    // Internal question generator. Kept separate from the public blocks so
-    // a future provider (e.g. a remote question service) could replace it
-    // without touching question()/choices()/submitChoice()/events.
-    function generateQuestionData(): { text: string; a: number; b: number; correct: number } {
-        switch (operation) {
-            case MathOperation.Multiplication:
-            default: {
-                const factors = pickFactors();
-                const correct = factors.a * factors.b;
-                return { text: "What is " + factors.a + " x " + factors.b + "?", a: factors.a, b: factors.b, correct: correct };
-            }
-        }
+        return { choices: choices, correctIndex: correctIndex };
     }
 
     function generateNewQuestion(): QuizQuestion {
         const data = generateQuestionData();
-        const built = buildChoices(data.a, data.b, data.correct, numChoices);
+        const built = buildChoices(data.op, data.a, data.b, data.correct, numChoices);
         const q = new QuizQuestion();
         q.text = data.text;
+        q.op = data.op;
         q.a = data.a;
         q.b = data.b;
         q.correct = data.correct;
@@ -181,57 +233,36 @@ namespace quiz {
         return q;
     }
 
-    // Initialized synchronously at load time (before any user "on start"
-    // code runs), so question()/choices()/correctChoice() are always safe
-    // to call immediately. See README "Startup timing" for details.
+    // Initialized at load time, before any user code runs, so question(),
+    // choice(), and correctChoice() are always safe to read.
     let currentQuestion: QuizQuestion = generateNewQuestion();
 
     function fireHandlers(handlers: (() => void)[]) {
-        // Snapshot in case a handler registers/unregisters during dispatch.
         const snapshot = handlers.slice();
         for (let i = 0; i < snapshot.length; i++) {
             snapshot[i]();
         }
     }
 
-    // MakeCode Arcade's "on start" block is not a deferred callback: it
-    // compiles to plain code inlined at that point in top-level program
-    // order. So firing onNewQuestion eagerly while this file loads would
-    // run before the user's own top-level code (including any "on new
-    // question" blocks) has had a chance to register handlers, and they
-    // would miss it.
-    //
-    // game.onUpdate() registers a per-frame handler that only starts
-    // running once the game loop begins - which is after every top-level
-    // statement (ours and the user's) has executed. Firing the initial
-    // onNewQuestion on the first such frame, guarded by a one-shot flag,
-    // guarantees every onNewQuestion handler the user registered anywhere
-    // in their program is already in place. This is standard, documented
-    // engine behavior (the same hook game code uses for per-frame logic),
-    // not an arbitrary delay.
+    // on new question must run after the user's own top-level code has
+    // registered its handlers. game.onUpdate fires on the first frame of the
+    // game loop, which is after every top-level block has run.
     let hasFiredInitialQuestion = false;
     let newQuestionQueued = false;
 
-    // Show the question after submit returns. show long text / ask for number
-    // freeze if opened from inside the dialog that just submitted an answer,
-    // and a submit inside that handler would be ignored while `submitting`
-    // is still true.
+    // Fires onNewQuestion after submitChoice() returns, so a handler can
+    // open a dialog (show long text, ask for number) without freezing.
     function queueNewQuestion() {
         hasFiredInitialQuestion = true;
         if (newQuestionQueued) {
             return;
         }
         newQuestionQueued = true;
-        if (typeof control != "undefined" && control.runInParallel) {
-            control.runInParallel(function () {
-                pause(1);
-                newQuestionQueued = false;
-                fireHandlers(newQuestionHandlers);
-            });
-        } else {
+        control.runInParallel(function () {
+            pause(1);
             newQuestionQueued = false;
             fireHandlers(newQuestionHandlers);
-        }
+        });
     }
 
     game.onUpdate(function () {
@@ -241,8 +272,63 @@ namespace quiz {
         }
     });
 
+    // Called after a setup block changes. Replaces the current question so a
+    // new setting applies right away (otherwise an addition game would open
+    // with a multiplication question). While an answer is being submitted,
+    // submitChoice() is about to make the next question anyway.
+    function settingsChanged() {
+        if (submitting) {
+            return;
+        }
+        destroyAnswerSprites();
+        currentQuestion = generateNewQuestion();
+        panelSelected = 0;
+        if (hasFiredInitialQuestion) {
+            queueNewQuestion();
+        }
+    }
+
+    function isInvalidIndex(index: number, length: number): boolean {
+        return index === undefined || index === null || isNaN(index) ||
+            Math.floor(index) !== index || index < 0 || index >= length;
+    }
+
+    function destroyAnswerSprites() {
+        for (let i = 0; i < answerSprites.length; i++) {
+            answerSprites[i].destroy();
+        }
+        answerSprites = [];
+    }
+
+    function printCentered(text: string, y: number, color: number) {
+        const w = text.length * image.font8.charWidth;
+        const x = (screen.width - w) >> 1;
+        screen.fillRect(x - 2, y - 1, w + 4, image.font8.charHeight + 2, 15);
+        screen.print(text, x, y, color, image.font8);
+    }
+
+    function drawBanner() {
+        printCentered(currentQuestion.text, bannerY, 1);
+        if (!panelShown && game.runtime() < feedbackUntil) {
+            printCentered(feedbackText, bannerY + 11, feedbackColor);
+        }
+    }
+
+    function drawPanel() {
+        const n = currentQuestion.choices.length;
+        screen.print(currentQuestion.text, panelX, panelY, 1, image.font8);
+        for (let i = 0; i < n; i++) {
+            const marker = i == panelSelected ? ">" : " ";
+            screen.print(marker + PANEL_LETTERS[i] + ") " + currentQuestion.choices[i],
+                panelX, panelY + 14 + i * 12, i == panelSelected ? 5 : 1, image.font8);
+        }
+        if (game.runtime() < feedbackUntil) {
+            screen.print(feedbackText, panelX, panelY + 16 + n * 12, feedbackColor, image.font8);
+        }
+    }
+
     /**
-     * The current question's text.
+     * The current question's text, e.g. "7 x 8 = ?"
      */
     //% blockId=quiz_question block="question"
     //% group="Question" weight=100
@@ -251,22 +337,13 @@ namespace quiz {
     }
 
     /**
-     * The current question's answer choices, in display order.
-     * Returns a copy, so changing the result does not affect QuizBlocks.
+     * All answer choices, as a copy. JavaScript only; in blocks use
+     * "for each choice" or "choice at index".
      */
-    // Array reporters do not lay out in the MakeCode drawer; they collapse
-    // the category. TypeScript can still call choices(). Blocks use choice at index.
     //% blockId=quiz_choices
     //% blockHidden=true
     export function choices(): string[] {
         return currentQuestion.choices.slice();
-    }
-
-    function answerText(value: any): string {
-        if (value === undefined || value === null) {
-            return "";
-        }
-        return value.toString();
     }
 
     /**
@@ -286,7 +363,6 @@ namespace quiz {
 
     /**
      * The correct answer for the current question, as text.
-     * For a multiplication question this is the product, e.g. "56".
      */
     //% blockId=quiz_answer block="answer"
     //% group="Question" weight=75
@@ -295,7 +371,7 @@ namespace quiz {
     }
 
     /**
-     * The zero-based index of the correct answer among choices().
+     * The zero-based index of the correct answer among the choices.
      */
     //% blockId=quiz_correct_choice block="correct choice index"
     //% group="Question" weight=70
@@ -313,15 +389,62 @@ namespace quiz {
     }
 
     /**
-     * Sets how many answer choices future and current questions use (2-6).
-     * Values outside that range are clamped. Rebuilds the current
-     * question's choices immediately so correctChoice() stays valid, but
-     * does not record an answer, fire events, or change the question text.
+     * Runs the given code once for each answer choice, in display order.
+     * The index and text of the choice are available as the handler's
+     * parameters.
+     * @param handler code to run for each choice
+     */
+    //% blockId=quiz_for_each_choice block="for each choice $index $text"
+    //% handlerStatement=1 draggableParameters="reporter"
+    //% group="Question" weight=55
+    export function forEachChoice(handler: (index: number, text: string) => void): void {
+        const list = currentQuestion.choices.slice();
+        for (let i = 0; i < list.length; i++) {
+            handler(i, list[i]);
+        }
+    }
+
+    /**
+     * Sets the arithmetic operation. Makes a new question right away.
+     * @param op the operation, eg: multiplication
+     */
+    //% blockId=quiz_set_math_operation block="set math operation to %op"
+    //% group="Setup" weight=50
+    export function setMathOperation(op: MathOperation): void {
+        operation = op;
+        settingsChanged();
+    }
+
+    /**
+     * Sets the smallest and largest numbers used in questions. For division,
+     * the smallest value used is at least 1.
+     * Makes a new question right away.
+     * @param min smallest number, eg: 1
+     * @param max largest number, eg: 12
+     */
+    //% blockId=quiz_set_number_range block="set numbers from %min to %max"
+    //% min.defl=1 max.defl=12
+    //% group="Setup" weight=45
+    export function setNumberRange(min: number, max: number): void {
+        let lo = Math.floor(min);
+        let hi = Math.floor(max);
+        if (isNaN(lo)) lo = DEFAULT_MIN;
+        if (isNaN(hi)) hi = DEFAULT_MAX;
+        if (lo < 0) lo = 0;
+        if (hi < lo) hi = lo;
+        rangeMin = lo;
+        rangeMax = hi;
+        settingsChanged();
+    }
+
+    /**
+     * Sets how many answer choices questions use (2-6). Values outside that
+     * range are clamped. Makes a new question right away.
      * @param count number of choices, eg: 4
      */
     //% blockId=quiz_set_number_of_choices block="set number of choices to %count"
     //% count.defl=4 count.min=2 count.max=6
-    //% group="Setup" weight=50
+    //% group="Setup" weight=40
     export function setNumberOfChoices(count: number): void {
         let c = Math.floor(count);
         if (isNaN(c)) {
@@ -334,40 +457,122 @@ namespace quiz {
             c = MAX_CHOICES;
         }
         numChoices = c;
-
-        const built = buildChoices(currentQuestion.a, currentQuestion.b, currentQuestion.correct, numChoices);
-        currentQuestion.choices = built.choices;
-        currentQuestion.correctIndex = built.correctIndex;
+        settingsChanged();
     }
 
     /**
-     * Sets which kind of question QuizBlocks generates next.
-     * Only multiplication is available in this release.
+     * Starts the score at 0 and sets the lives. After this, every correct
+     * answer adds a point and every wrong answer costs a life.
+     * @param lives how many lives the player starts with, eg: 3
      */
-    //% blockId=quiz_set_math_operation block="set math operation to %op"
-    //% group="Setup" weight=40
-    export function setMathOperation(op: MathOperation): void {
-        operation = op;
-    }
-
-    function isInvalidIndex(index: number, length: number): boolean {
-        return index === undefined || index === null || isNaN(index) ||
-            Math.floor(index) !== index || index < 0 || index >= length;
+    //% blockId=quiz_keep_score block="keep score with %lives lives"
+    //% lives.defl=3 lives.min=1 lives.max=10
+    //% group="Setup" weight=35
+    export function keepScore(lives: number): void {
+        info.setScore(0);
+        info.setLife(lives);
+        keepingScore = true;
     }
 
     /**
-     * Submits the player's answer for the current question.
+     * Keeps the current question on screen, centered, in front of sprites.
+     * At the default height it sits between the lives and the score.
+     * @param y distance from the top of the screen, eg: 2
+     */
+    //% blockId=quiz_show_question block="show question at y %y"
+    //% y.defl=2 y.min=0 y.max=110
+    //% group="Display" weight=95
+    export function showQuestion(y: number): void {
+        bannerY = y;
+        if (bannerShown) {
+            return;
+        }
+        bannerShown = true;
+        game.onShade(drawBanner);
+    }
+
+    /**
+     * Draws the question and its lettered choices on the screen every frame,
+     * with a ">" cursor. The player moves the cursor with Up and Down and
+     * submits with A. After each answer it briefly shows "Correct!" or the
+     * right answer. Call this once, from on start.
+     * @param x left edge of the panel, eg: 4
+     * @param y top edge of the panel, eg: 20
+     */
+    //% blockId=quiz_show_panel block="show question panel at x %x y %y"
+    //% x.defl=4 y.defl=20
+    //% group="Display" weight=90
+    export function showPanel(x: number, y: number): void {
+        panelX = x;
+        panelY = y;
+        if (panelShown) {
+            return;
+        }
+        panelShown = true;
+        game.onShade(drawPanel);
+        controller.up.onEvent(ControllerButtonEvent.Pressed, function () {
+            const n = currentQuestion.choices.length;
+            panelSelected = (panelSelected + n - 1) % n;
+        });
+        controller.down.onEvent(ControllerButtonEvent.Pressed, function () {
+            panelSelected = (panelSelected + 1) % currentQuestion.choices.length;
+        });
+        controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
+            submitChoice(panelSelected);
+        });
+    }
+
+    /**
+     * Creates one sprite per answer choice, spread across the screen at the
+     * given height, each labelled with its choice text. Sprites are removed
+     * automatically after the player answers, so call this from on new question.
+     * Shoot or touch a sprite with "submit choice of sprite".
+     * @param image the picture for each answer sprite
+     * @param kind the sprite kind, eg: SpriteKind.Enemy
+     * @param y height of the row, eg: 40
+     */
+    //% blockId=quiz_spawn_answer_sprites block="spawn answer sprites with %image=screen_image_picker of kind %kind=spritekind at height %y"
+    //% y.defl=40
+    //% group="Sprites" weight=80
+    export function spawnAnswerSprites(image: Image, kind: number, y: number): void {
+        destroyAnswerSprites();
+        const list = currentQuestion.choices;
+        const n = list.length;
+        const spacing = Math.floor(screen.width / n);
+        for (let i = 0; i < n; i++) {
+            const s = sprites.create(image, kind);
+            s.setPosition(i * spacing + Math.floor(spacing / 2), y);
+            s.data["quizChoice"] = i;
+            s.sayText(list[i]);
+            answerSprites.push(s);
+        }
+    }
+
+    /**
+     * Submits the answer that a sprite made by "spawn answer sprites" stands for.
+     * Use it in an overlap or hit handler.
+     * @param s the sprite that was hit
+     */
+    //% blockId=quiz_submit_sprite block="submit choice of sprite %s=variables_get(otherSprite)"
+    //% group="Sprites" weight=70
+    export function submitSpriteChoice(s: Sprite): void {
+        if (s == undefined) {
+            return;
+        }
+        const index = s.data["quizChoice"];
+        if (index === undefined) {
+            return;
+        }
+        submitChoice(index);
+    }
+
+    /**
+     * Submits the player's answer for the current question by choice index.
      *
-     * - An out-of-range or non-integer index is ignored: it does not count
-     *   as incorrect and does not advance the question.
-     * - Otherwise, fires onCorrect() or onIncorrect() (while question(),
-     *   choices(), and correctChoice() still describe the *submitted*
-     *   question), then generates a new question.
-     * - onNewQuestion() runs after this function returns, so a handler can
-     *   open a dialog and submit the next answer. question()/choices()/
-     *   correctChoice() then describe the new question.
-     * - Calls to submitChoice() from inside onCorrect()/onIncorrect() are
-     *   ignored, so a handler cannot submit twice for one answer.
+     * An out-of-range or non-integer index is ignored: it does not count as
+     * incorrect and does not advance the question. Otherwise it fires
+     * onCorrect or onIncorrect, clears any answer sprites, and generates the
+     * next question. onNewQuestion fires after this returns.
      * @param index the chosen answer's zero-based index, eg: 0
      */
     //% blockId=quiz_submit_choice block="submit choice %index"
@@ -380,28 +585,36 @@ namespace quiz {
         if (isInvalidIndex(index, currentQuestion.choices.length)) {
             return;
         }
-
         submitting = true;
 
-        if (index === currentQuestion.correctIndex) {
+        const wasCorrect = index === currentQuestion.correctIndex;
+        feedbackText = wasCorrect ? "Correct!" :
+            currentQuestion.text.replace("?", answer());
+        feedbackColor = wasCorrect ? 7 : 2;
+        feedbackUntil = game.runtime() + FEEDBACK_MS;
+        if (wasCorrect) {
+            if (keepingScore) {
+                info.changeScoreBy(1);
+            }
             fireHandlers(correctHandlers);
         } else {
+            if (keepingScore) {
+                info.changeLifeBy(-1);
+            }
             fireHandlers(incorrectHandlers);
         }
 
+        destroyAnswerSprites();
         currentQuestion = generateNewQuestion();
+        panelSelected = 0;
         submitting = false;
         queueNewQuestion();
     }
 
     /**
-     * Submits the player's answer, as a number or as text.
-     *
-     * The value is turned into text and matched against the current choices,
-     * so 56 and "56" submit the same choice. A value that is not one of those
-     * choices is ignored: it does not count as incorrect and does not advance
-     * the question. A nested call made while a submission is already being
-     * processed is ignored.
+     * Submits the player's answer as a number or as text. The value is matched
+     * against the current choices, so 56 and "56" are the same choice. A value
+     * that is not a choice is ignored.
      * @param value the chosen answer, eg: 56
      */
     //% blockId=quiz_submit_answer block="submit answer %value"
@@ -412,7 +625,7 @@ namespace quiz {
         if (submitting || value === undefined || value === null) {
             return;
         }
-        const index = currentQuestion.choices.indexOf(answerText(value));
+        const index = currentQuestion.choices.indexOf(value.toString());
         if (index < 0) {
             return;
         }
@@ -438,9 +651,8 @@ namespace quiz {
     }
 
     /**
-     * Runs whenever a new question becomes available - including once for
-     * the very first question, right after the game starts. Use this to
-     * set up or refresh your question/answer display.
+     * Runs whenever a new question is ready, including the first one after
+     * the game starts. Use it to spawn answer sprites or set up the display.
      */
     //% blockId=quiz_on_new_question block="on new question"
     //% group="Events" weight=18 blockGap=8

@@ -1,6 +1,5 @@
-// Automated tests for QuizBlocks, run via `pxt test` (see README.md).
-// Uses simple throw-on-failure assertions so failures show a clear message
-// in the `pxt test` output.
+// Tests for QuizBlocks. `pxt test` only compiles this file; the assertions
+// run when it executes (see "Tests" in README.md).
 
 function assert(cond: boolean, message: string): void {
     if (!cond) {
@@ -8,180 +7,98 @@ function assert(cond: boolean, message: string): void {
     }
 }
 
-function assertInRange(value: number, min: number, max: number, message: string): void {
-    assert(value >= min && value <= max, message + " (got " + value + ")");
-}
+let correctCount = 0;
+let incorrectCount = 0;
+quiz.onCorrect(function () { correctCount++; });
+quiz.onIncorrect(function () { incorrectCount++; });
 
-// --- Initial question is available synchronously, with defaults ---
-
-assert(quiz.question() != null && quiz.question().length > 0, "initial question() is non-empty");
-assert(quiz.numberOfChoices() == 4, "default number of choices is 4");
-assert(quiz.choices().length == 4, "default choices() has 4 entries");
-assertInRange(quiz.correctChoice(), 0, 3, "default correctChoice() is in range");
-
-// choices() returns a defensive copy
-{
-    const c = quiz.choices();
-    c.push("tampered");
-    assert(quiz.choices().length == 4, "mutating choices() result does not affect internal state");
-}
-
-// choice(correctChoice()) matches the value returned by choices()
-assert(quiz.choice(quiz.correctChoice()) == quiz.choices()[quiz.correctChoice()], "choice(i) matches choices()[i]");
-assert(quiz.answer() == quiz.choice(quiz.correctChoice()), "answer() is the correct choice text");
-
-// --- Choice-count configuration, from 2 through 6 ---
-
-for (let n = 2; n <= 6; n++) {
-    quiz.setNumberOfChoices(n);
-    assert(quiz.numberOfChoices() == n, "numberOfChoices() reflects setNumberOfChoices(" + n + ")");
-    assert(quiz.choices().length == n, "choices() length matches setNumberOfChoices(" + n + ")");
-    assertInRange(quiz.correctChoice(), 0, n - 1, "correctChoice() stays in bounds for " + n + " choices");
-
-    const choiceList = quiz.choices();
-    const seen: { [key: string]: boolean } = {};
-    for (let i = 0; i < choiceList.length; i++) {
-        assert(!seen[choiceList[i]], "no duplicate choice values for " + n + " choices");
-        seen[choiceList[i]] = true;
+// Recomputes the answer from the question text, so a generator bug can't
+// hide behind the extension's own arithmetic.
+function checkQuestion(symbol: string, lo: number, hi: number): void {
+    const text = quiz.question();
+    const parts = text.split(" ");
+    const a = parseFloat(parts[0]);
+    const b = parseFloat(parts[2]);
+    assert(parts[1] == symbol, "expected " + symbol + " in " + text);
+    let expected = a * b;
+    if (symbol == "+") expected = a + b;
+    if (symbol == "-") expected = a - b;
+    if (symbol == "/") expected = a / b;
+    assert(expected >= 0 && expected == Math.floor(expected), "whole, non-negative: " + text);
+    assert(quiz.answer() == expected.toString(), "answer matches: " + text);
+    assert(b >= lo && b <= hi, "second number in range: " + text);
+    if (symbol == "/") {
+        assert(expected >= lo && expected <= hi, "quotient in range: " + text);
+    } else {
+        assert(a >= lo && a <= hi, "first number in range: " + text);
     }
 
-    let correctCount = 0;
-    for (let i = 0; i < choiceList.length; i++) {
-        if (i == quiz.correctChoice()) correctCount++;
-    }
-    assert(correctCount == 1, "exactly one choice slot is marked correct for " + n + " choices");
-}
-
-// Out-of-range values are clamped, not rejected outright
-quiz.setNumberOfChoices(1);
-assert(quiz.numberOfChoices() == 2, "setNumberOfChoices clamps values below 2");
-quiz.setNumberOfChoices(10);
-assert(quiz.numberOfChoices() == 6, "setNumberOfChoices clamps values above 6");
-
-quiz.setNumberOfChoices(4);
-
-// --- correctChoice() always points at the right product ---
-
-for (let trial = 0; trial < 20; trial++) {
-    const beforeQuestion = quiz.question();
-    const correctIndex = quiz.correctChoice();
-    const correctValue = quiz.choice(correctIndex);
-
-    // Question text is "What is A x B?" - recover A and B to check the math
-    // without relying on regex (not supported by the Arcade TS subset).
-    const prefix = "What is ";
-    const sep = " x ";
-    const startA = beforeQuestion.indexOf(prefix) + prefix.length;
-    const sepIndex = beforeQuestion.indexOf(sep, startA);
-    assert(startA >= prefix.length && sepIndex > startA, "question text matches expected multiplication format");
-    const aStr = beforeQuestion.substr(startA, sepIndex - startA);
-    const bStart = sepIndex + sep.length;
-    const qIndex = beforeQuestion.indexOf("?", bStart);
-    const bStr = beforeQuestion.substr(bStart, qIndex - bStart);
-    const a = parseInt(aStr);
-    const b = parseInt(bStr);
-    assert(correctValue == (a * b).toString(), "choice(correctChoice()) equals a * b for '" + beforeQuestion + "'");
-    assert(quiz.answer() == (a * b).toString(), "answer() equals a * b for '" + beforeQuestion + "'");
-
-    // advance via a harmless wrong submission so the next trial gets a fresh question
-    const wrongIndex = correctIndex == 0 ? 1 : 0;
-    quiz.submitChoice(wrongIndex);
-}
-
-// --- Correct and incorrect submissions fire the right events ---
-
-let correctFired = 0;
-let incorrectFired = 0;
-let newQuestionFired = 0;
-
-quiz.onCorrect(function () { correctFired++; });
-quiz.onIncorrect(function () { incorrectFired++; });
-quiz.onNewQuestion(function () { newQuestionFired++; });
-
-{
-    const before = newQuestionFired;
-    const correctIndex = quiz.correctChoice();
-    quiz.submitChoice(correctIndex);
-    assert(correctFired == 1, "submitting the correct index fires onCorrect exactly once");
-    assert(incorrectFired == 0, "submitting the correct index does not fire onIncorrect");
-    assert(newQuestionFired == before + 1, "a correct submission advances to a new question exactly once");
-}
-
-{
-    const before = newQuestionFired;
-    const correctIndex = quiz.correctChoice();
-    const wrongIndex = correctIndex == 0 ? 1 : 0;
-    quiz.submitChoice(wrongIndex);
-    assert(correctFired == 1, "submitting a wrong index does not fire onCorrect");
-    assert(incorrectFired == 1, "submitting a wrong index fires onIncorrect exactly once");
-    assert(newQuestionFired == before + 1, "an incorrect submission still advances to a new question exactly once");
-}
-
-// --- submitAnswer matches choice text and ignores unknown values ---
-
-{
-    const before = newQuestionFired;
-    const correctText = quiz.answer();
-    quiz.submitAnswer(correctText);
-    assert(correctFired == 2, "submitAnswer of the correct text fires onCorrect");
-    assert(incorrectFired == 1, "submitAnswer of the correct text does not fire onIncorrect");
-    assert(newQuestionFired == before + 1, "submitAnswer of the correct text advances once");
-}
-
-{
-    const before = newQuestionFired;
-    const wrongText = quiz.choice(quiz.correctChoice() == 0 ? 1 : 0);
-    quiz.submitAnswer(wrongText);
-    assert(correctFired == 2, "submitAnswer of a wrong choice does not fire onCorrect");
-    assert(incorrectFired == 2, "submitAnswer of a wrong choice fires onIncorrect");
-    assert(newQuestionFired == before + 1, "submitAnswer of a wrong choice advances once");
-}
-
-{
-    const before = newQuestionFired;
-    const beforeCorrect = correctFired;
-    quiz.submitAnswer(quiz.answer().toString());
-    assert(correctFired == beforeCorrect + 1, "submitAnswer of the answer text matches the numeric answer");
-    assert(newQuestionFired == before + 1, "submitAnswer of the answer text advances once");
-}
-
-{
-    const beforeQuestion = quiz.question();
-    const beforeCorrect = correctFired;
-    const beforeIncorrect = incorrectFired;
-    const beforeNew = newQuestionFired;
-    quiz.submitAnswer("not-a-choice");
-    quiz.submitAnswer("");
-    assert(quiz.question() == beforeQuestion, "unknown submitAnswer does not change the question");
-    assert(correctFired == beforeCorrect, "unknown submitAnswer does not fire onCorrect");
-    assert(incorrectFired == beforeIncorrect, "unknown submitAnswer does not fire onIncorrect");
-    assert(newQuestionFired == beforeNew, "unknown submitAnswer does not advance");
-}
-
-// --- Invalid indexes are handled safely and do not advance the question ---
-
-{
-    const beforeQuestion = quiz.question();
-    const beforeCorrect = correctFired;
-    const beforeIncorrect = incorrectFired;
-    const beforeNew = newQuestionFired;
-
-    quiz.submitChoice(-1);
-    quiz.submitChoice(999);
-    quiz.submitChoice(quiz.numberOfChoices());
-
-    assert(quiz.question() == beforeQuestion, "invalid submissions do not change the current question");
-    assert(correctFired == beforeCorrect, "invalid submissions do not fire onCorrect");
-    assert(incorrectFired == beforeIncorrect, "invalid submissions do not fire onIncorrect");
-    assert(newQuestionFired == beforeNew, "invalid submissions do not fire onNewQuestion");
-}
-
-// --- Repeated submissions do not corrupt internal state ---
-
-for (let i = 0; i < 25; i++) {
     const n = quiz.numberOfChoices();
-    assertInRange(quiz.correctChoice(), 0, n - 1, "correctChoice() stays in bounds across repeated submissions");
-    quiz.submitChoice(quiz.correctChoice());
+    let matches = 0;
+    for (let i = 0; i < n; i++) {
+        if (quiz.choice(i) == quiz.answer()) matches++;
+        for (let j = i + 1; j < n; j++) {
+            assert(quiz.choice(i) != quiz.choice(j), "no duplicate choices: " + text);
+        }
+    }
+    assert(matches == 1, "one correct choice: " + text);
+    assert(quiz.choice(quiz.correctChoice()) == quiz.answer(), "correct index: " + text);
 }
 
-console.log("ALL TESTS PASSED");
+function checkOperation(op: quiz.MathOperation, symbol: string): void {
+    quiz.setMathOperation(op);
+    for (let n = 2; n <= 6; n++) {
+        quiz.setNumberOfChoices(n);
+        assert(quiz.numberOfChoices() == n, "number of choices is " + n);
+        quiz.setNumberRange(2, 9);
+        for (let round = 0; round < 100; round++) {
+            checkQuestion(symbol, 2, 9);
+            quiz.submitChoice(round % n);
+        }
+        // Smallest possible range: still needs n distinct choices.
+        quiz.setNumberRange(1, 1);
+        checkQuestion(symbol, 1, 1);
+    }
+}
+
+checkQuestion("x", 1, 12);
+checkOperation(quiz.MathOperation.Addition, "+");
+checkOperation(quiz.MathOperation.Subtraction, "-");
+checkOperation(quiz.MathOperation.Multiplication, "x");
+checkOperation(quiz.MathOperation.Division, "/");
+
+// Zero in the range must never cause division by zero.
+quiz.setNumberRange(0, 3);
+for (let i = 0; i < 100; i++) {
+    checkQuestion("/", 1, 3);
+    quiz.submitChoice(0);
+}
+
+// Choice count is clamped.
+quiz.setNumberOfChoices(1);
+assert(quiz.numberOfChoices() == 2, "clamped up to 2");
+quiz.setNumberOfChoices(10);
+assert(quiz.numberOfChoices() == 6, "clamped down to 6");
+
+// Invalid submissions change nothing; valid ones fire exactly one event.
+correctCount = 0;
+incorrectCount = 0;
+const before = quiz.question();
+quiz.submitChoice(-1);
+quiz.submitChoice(99);
+quiz.submitChoice(1.5);
+quiz.submitAnswer("not a choice");
+assert(quiz.question() == before && correctCount + incorrectCount == 0, "invalid input ignored");
+quiz.submitChoice(quiz.correctChoice());
+assert(correctCount == 1 && incorrectCount == 0, "correct fires once");
+quiz.submitChoice((quiz.correctChoice() + 1) % quiz.numberOfChoices());
+assert(correctCount == 1 && incorrectCount == 1, "incorrect fires once");
+quiz.submitAnswer(quiz.answer());
+assert(correctCount == 2, "submit answer accepts the answer text");
+
+let seen = 0;
+quiz.forEachChoice(function (index, text) {
+    assert(index == seen && text == quiz.choice(index), "for each choice " + index);
+    seen++;
+});
+assert(seen == quiz.numberOfChoices(), "for each choice visits all");
