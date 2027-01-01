@@ -1,32 +1,14 @@
-# QuizBlocks demo: A-or-B Quiz
+# QuizBlocks example: panel quiz
 
-The smallest possible QuizBlocks game: two answer choices, Button A picks
-choice 0, Button B picks choice 1. Correct answers add to the score,
-incorrect answers remove a life. The question and both answers are drawn
-with `screen.print()` every time a new question arrives, so the display
-updates automatically and nothing ever blocks button input.
+A complete multiplication quiz in four blocks. Up and Down choose, A answers.
 
-## Run it
+## Build it in blocks
 
-1. Open the [MakeCode Arcade editor](https://arcade.makecode.com/).
-2. Create a new project.
-3. Click **Extensions** in the toolbox (or the gear menu > Extensions) and
-   add QuizBlocks: paste the GitHub URL for this repository (e.g.
-   `https://github.com/JarvidLeenie/pxt-quizblocks`) into the search
-   box and click the search result to add it.
-4. Switch to the **JavaScript** editor and replace the starter code with the
-   contents of [`main.ts`](./main.ts) from this folder.
-5. Switch back to **Blocks** to see the equivalent block code, or just run
-   the program with the ▶ button in the simulator.
-6. Press **A** to answer with the first choice, **B** for the second.
+Add QuizBlocks from Extensions, then put these in **on start**:
 
-## What it shows
+1. `set math operation to multiplication`
+2. `set numbers from 1 to 10`
+3. `keep score with 3 lives`
+4. `show question panel at x 4 y 20`
 
-- `quiz.setNumberOfChoices(2)` configures a true/false-style quiz.
-- `quiz.onNewQuestion()` is the single place the display gets updated - it
-  fires for the first question automatically, and again after every
-  `quiz.submitChoice()` call.
-- `quiz.onCorrect()` / `quiz.onIncorrect()` drive the score and lives via
-  the built-in `info` HUD.
-- No modal dialogs: `screen.print()` draws directly into the frame buffer,
-  so button presses are never blocked waiting on a prompt to close.
+Or paste `main.ts` into the JavaScript tab and switch to Blocks.

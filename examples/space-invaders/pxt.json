@@ -7,7 +7,7 @@
     ],
     "dependencies": {
         "device": "*",
-        "quizblocks": "github:YOUR_GITHUB_USERNAME/pxt-quizblocks"
+        "quizblocks": "github:JarvidLeenie/pxt-quizblocks"
     },
     "public": false
 }

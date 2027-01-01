@@ -1,40 +1,24 @@
-# QuizBlocks demo: Space Invaders Quiz
+# QuizBlocks example: Space Invaders quiz
 
-Four enemy ships cross the top of the screen, each labeled with one answer
-choice via `sprite.sayText()`. Move with left/right, shoot with **A**.
-Hitting an enemy submits its answer. This demo exists to show that the
-exact same QuizBlocks API used in the [simple A/B quiz](../simple-quiz)
-also works for a completely different game design.
+Left and Right move the ship, A fires. Shoot the enemy with the right answer.
 
-## Run it
+## Build it in blocks
 
-1. Open the [MakeCode Arcade editor](https://arcade.makecode.com/).
-2. Create a new project.
-3. Add the QuizBlocks extension (Extensions > search the GitHub URL for
-   this repository, e.g. `https://github.com/YOUR_GITHUB_USERNAME/pxt-quizblocks`).
-4. Switch to the **JavaScript** editor and replace the starter code with
-   the contents of [`main.ts`](./main.ts) from this folder.
-5. Switch to **Blocks** if you'd like to see/edit it visually, or just run
-   it in the simulator.
-6. Use left/right to move, **A** to fire. Shoot the enemy showing the
-   answer you think is correct.
+Add QuizBlocks from Extensions, then:
 
-## What it shows
+1. **on start**
+   - `set math operation to addition`
+   - `set numbers from 1 to 12`
+   - `keep score with 3 lives`
+   - `show question at y 2`
+   - `set ship to sprite [picture] of kind Player`
+   - `set ship position to x 80 y 110`
+   - `set ship stay in screen ON`
+   - `move ship with buttons vx 100 vy 0`
+2. **on new question**: `spawn answer sprites with [picture] of kind Enemy at height 50`
+3. **on A button pressed**: `set projectile to projectile [picture] from ship with vx 0 vy -120`
+4. **on sprite of kind Projectile overlaps otherSprite of kind Enemy**
+   - `destroy sprite`
+   - `submit choice of sprite otherSprite`
 
-- `quiz.setNumberOfChoices(4)` configures a 4-answer question, one per
-  enemy.
-- Each enemy's answer index is stored directly on the sprite with
-  `sprite.data["choiceIndex"] = i` - a built-in, Blocks-compatible
-  key/value store on every sprite. (The community "Sprite Data" extension
-  provides the same kind of per-sprite storage if you prefer it.)
-- The overlap handler (`sprites.onOverlap(SpriteKind.Projectile,
-  SpriteKind.Enemy, ...)`) reads that stored index and calls
-  `quiz.submitChoice(index)` - QuizBlocks doesn't know or care that the
-  "choice" came from a bullet hitting a sprite instead of a button press.
-- `quiz.onNewQuestion()` spawns the next wave of enemies. It's the same
-  handler used for the very first wave and every wave after - no special
-  "first time" setup code needed.
-- The question text itself isn't on a sprite, so it's drawn separately
-  with `game.onPaint()` (same technique as the simple-quiz example) -
-  reading `quiz.question()` fresh every frame so it survives the engine's
-  own per-frame background redraw.
+Or paste `main.ts` into the JavaScript tab and switch to Blocks.
