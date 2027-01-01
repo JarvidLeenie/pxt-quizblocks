@@ -12,7 +12,7 @@ updates automatically and nothing ever blocks button input.
 2. Create a new project.
 3. Click **Extensions** in the toolbox (or the gear menu > Extensions) and
    add QuizBlocks: paste the GitHub URL for this repository (e.g.
-   `https://github.com/YOUR_GITHUB_USERNAME/pxt-quizblocks`) into the search
+   `https://github.com/JarvidLeenie/pxt-quizblocks`) into the search
    box and click the search result to add it.
 4. Switch to the **JavaScript** editor and replace the starter code with the
    contents of [`main.ts`](./main.ts) from this folder.
