@@ -1,0 +1,180 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="-%M2lDxSSH.Awg`_#fg6" type="quiz_on_new_question">
+<statement name="HANDLER">
+<block id="USopR5fjbKpvZ{fA2}Bc" type="quiz_scatter_answer_sprites">
+<value name="image">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.food.smallApple</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+</block>
+</statement>
+<comment pinned="false">Chase game&#58; eat the food with the right answer before time runs out.</comment>
+</block>
+<block id="ESs0OY),IqOOnoLnvm7@" type="spritesoverlap">
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+<value name="otherKind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+<value name="HANDLER_DRAG_PARAM_sprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">sprite</field>
+</block>
+</value>
+<value name="HANDLER_DRAG_PARAM_otherSprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+<statement name="HANDLER">
+<block id="R]i1o`Hix3U?7;M,oG3Z" type="quiz_submit_sprite">
+<value name="s">
+<shadow type="variables_get"/>
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+</block>
+</statement>
+</block>
+<block id="lJ5xbZ{ITbineR?z%guY" type="gamecountdownevent">
+<statement name="HANDLER">
+<block id="/f$cX!yA.=6NLeFbm*Wn" type="gameOver2">
+<value name="win">
+<shadow type="toggleWinLose">
+<field name="win">true</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start">
+<statement name="HANDLER">
+<block id=")Va)Rur0r9`8-M?T.0pl" type="gamesetbackgroundcolor">
+<value name="color">
+<shadow type="colorindexpicker">
+<field name="index">7</field>
+</shadow>
+</value>
+<next>
+<block id="CQP-[,yZ}.z/2}#yQf/y" type="quiz_set_math_operation">
+<field name="op">quiz.MathOperation.Subtraction</field>
+<next>
+<block id="@!m[;!}k6FX4T31i2YF?" type="quiz_set_number_range">
+<value name="min">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<value name="max">
+<shadow type="math_number">
+<field name="NUM">15</field>
+</shadow>
+</value>
+<next>
+<block id="eHe(yA]p1x$dCUur=8!O" type="quiz_keep_score">
+<value name="lives">
+<shadow type="math_number_minmax">
+<mutation min="1" max="10" label="Lives" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="Z*v+Tu3I(~PFP@}duhIq" type="quiz_show_question">
+<value name="y">
+<shadow type="math_number_minmax">
+<mutation min="0" max="110" label="Y" />
+<field name="SLIDER">14</field>
+</shadow>
+</value>
+<next>
+<block id="jx+Zq%@/+~m(m$ZJp?hG" type="variables_set">
+<field name="VAR">monkey</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="spritescreate">
+<value name="img">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.builtin.forestMonkey0</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+</block>
+</value>
+<next>
+<block id="9@jZd|]tx$C,Ewph]o(~" type="spritesetsetstayinscreen">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">monkey</field>
+</block>
+</value>
+<value name="on">
+<shadow type="toggleOnOff">
+<field name="on">true</field>
+</shadow>
+</value>
+<next>
+<block id="tm^0#DChG|`#5RuRM4L/" type="game_control_sprite">
+<mutation _expanded="2" />
+<value name="sprite">
+<shadow type="variables_get">
+<field name="VAR">monkey</field>
+</shadow>
+</value>
+<value name="vx">
+<shadow type="spriteSpeedPicker">
+<field name="speed">100</field>
+</shadow>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker">
+<field name="speed">100</field>
+</shadow>
+</value>
+<next>
+<block id="_:y5wWvF}jqD7TfBU+wA" type="gamecountdown">
+<value name="duration">
+<shadow type="math_number">
+<field name="NUM">60</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

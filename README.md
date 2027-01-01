@@ -44,7 +44,7 @@ The first three make a new question right away, so they can also be used
 mid-game, for example to make the game harder.
 
 Subtraction never gives a negative answer. Division always gives a whole
-number. Questions look like `7 x 8 = ?`.
+number. Questions look like `7 × 8 = ?`.
 
 ### Display
 
@@ -62,7 +62,7 @@ controls.
 
 | Block | Returns |
 |---|---|
-| `question` | Question text, e.g. `7 x 8 = ?` |
+| `question` | Question text, e.g. `7 × 8 = ?` |
 | `choice at index [0]` | One answer choice as text (empty if out of range) |
 | `answer` | The correct answer as text |
 | `correct choice index` | Its zero-based position among the choices |
@@ -73,8 +73,15 @@ controls.
 
 | Block | Effect |
 |---|---|
-| `spawn answer sprites with [image] of kind [kind] at height [40]` | One sprite per choice, spread across the screen, each labelled with its answer. Sprites are removed automatically after each answer |
-| `submit choice of sprite [s]` | Submits the answer that a sprite stands for. Use it in an overlap or hit handler |
+| `spawn answer sprites with [image] of kind [kind] at height [40]` | One labelled sprite per choice, in a row |
+| `spawn answer sprites with [image] of kind [kind] in column at x [150]` | The same, stacked top to bottom. Use x 170 to start just off the right edge |
+| `spawn answer sprites with [image] of kind [kind] at random places` | The same, spread out and away from the player. With a tilemap, only on tiles that are not walls |
+| `move answer sprites vx [0] vy [20]` | Makes them move. Use it right after a spawn block. If the right answer leaves the screen, the question counts as wrong |
+| `submit choice of sprite [s]` | Submits the answer that a sprite stands for. Use it in an overlap handler |
+
+Put the spawn block in `on new question`. Answer sprites are removed
+automatically after each answer. An answer that appears on top of the player is
+ignored until the player moves off it.
 
 ### Submitting
 
@@ -95,14 +102,25 @@ When an answer is submitted, the events run first, then the answer sprites
 are removed, then the next question is made, then `on new question` runs.
 Inside `on new question`, spawn answer sprites or update your display.
 
-## Example games (all block-buildable)
+## Example games
 
-- [`examples/simple-quiz`](./examples/simple-quiz): the panel quiz above.
-- [`examples/space-invaders`](./examples/space-invaders): move a ship, shoot
-  enemies that carry the answers.
+Every game is built only from blocks. Each folder has links to play it and to
+open it in the editor. To practice something else, change the operation and
+number range blocks.
 
-To open one, paste its `main.ts` into the JavaScript tab and switch to
-Blocks. Both convert with no grey JavaScript blocks.
+| | Game | Type | Operation |
+|---|---|---|---|
+| <img src="./examples/space-invaders/thumbnail.png" width="120"> | [Space Invaders](./examples/space-invaders) | Shooter | Addition |
+| <img src="./examples/treasure-maze/thumbnail.png" width="120"> | [Treasure Maze](./examples/treasure-maze) | Maze | Addition |
+| <img src="./examples/hungry-monkey/thumbnail.png" width="120"> | [Hungry Monkey](./examples/hungry-monkey) | Chase | Subtraction |
+| <img src="./examples/donut-drop/thumbnail.png" width="120"> | [Donut Drop](./examples/donut-drop) | Falling objects | Subtraction |
+| <img src="./examples/simple-quiz/thumbnail.png" width="120"> | [Times Table Quiz](./examples/simple-quiz) | Quiz | Multiplication |
+| <img src="./examples/duck-flight/thumbnail.png" width="120"> | [Duck Flight](./examples/duck-flight) | Flying | Multiplication |
+| <img src="./examples/crystal-jump/thumbnail.png" width="120"> | [Crystal Jump](./examples/crystal-jump) | Platformer | Division |
+| <img src="./examples/monster-battle/thumbnail.png" width="120"> | [Monster Battle](./examples/monster-battle) | Battle | Division |
+
+`main.blocks` and `main.ts` in each folder are the same program. After
+changing one by hand, regenerate the other in the MakeCode editor.
 
 ## Tests and builds
 

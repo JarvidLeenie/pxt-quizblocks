@@ -1,0 +1,258 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="r72@42;w_30uHPICV=/G" type="quiz_on_new_question">
+<statement name="HANDLER">
+<block id="BX;KL-55*S_}2q`@:V|v" type="quiz_spawn_answer_column">
+<value name="image">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.skillmap.cloud</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+<value name="x">
+<shadow type="math_number">
+<field name="NUM">175</field>
+</shadow>
+</value>
+<next>
+<block id="34!McZGIOFxX5PNckdhO" type="quiz_move_answer_sprites">
+<value name="vx">
+<shadow type="spriteSpeedPicker"/>
+<block type="math_arithmetic">
+<field name="OP">MINUS</field>
+<value name="A">
+<shadow type="math_number">
+<field name="NUM">0</field>
+</shadow>
+</value>
+<value name="B">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">speed</field>
+</block>
+</value>
+</block>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker">
+<field name="speed">0</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</statement>
+<comment pinned="false">Flying game&#58; fly into the cloud with the right answer.</comment>
+</block>
+<block id="[ZAdF4?c$L~/M$^_T{EQ" type="quiz_on_correct">
+<statement name="HANDLER">
+<block id="qkXi,6]DGnW{(nu.ixL4" type="variables_change">
+<field name="VAR">speed</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">2</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="C,`82%]W7p*u?5dpz7mh" type="spritesoverlap">
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+<value name="otherKind">
+<shadow type="spritekind">
+<field name="MEMBER">Food</field>
+</shadow>
+</value>
+<value name="HANDLER_DRAG_PARAM_sprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">sprite</field>
+</block>
+</value>
+<value name="HANDLER_DRAG_PARAM_otherSprite">
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" duplicateondrag="true" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+<statement name="HANDLER">
+<block id="m#9f-)0^8.d#H8L%4zCn" type="quiz_submit_sprite">
+<value name="s">
+<shadow type="variables_get"/>
+<block type="argument_reporter_custom">
+<mutation typename="Sprite" />
+<field name="VALUE">otherSprite</field>
+</block>
+</value>
+</block>
+</statement>
+</block>
+<block id="h*|wx[4y]xZW$^]PH$)A" type="gameonscore">
+<value name="score">
+<shadow type="math_number">
+<field name="NUM">15</field>
+</shadow>
+</value>
+<statement name="HANDLER">
+<block id="e(hD#!GbE[s1FxRXgLYQ" type="gameOver2">
+<value name="win">
+<shadow type="toggleWinLose">
+<field name="win">true</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start">
+<statement name="HANDLER">
+<block id="59#rUUk1._ioeFwalrY[" type="variables_set">
+<field name="VAR">speed</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">30</field>
+</shadow>
+</value>
+<next>
+<block id="./;PJG*t#;x:gD3IWo(j" type="gamesetbackgroundcolor">
+<value name="color">
+<shadow type="colorindexpicker">
+<field name="index">9</field>
+</shadow>
+</value>
+<next>
+<block id=";!EVXP4N=,GR@W%ECwHj" type="quiz_set_math_operation">
+<field name="op">quiz.MathOperation.Multiplication</field>
+<next>
+<block id="T(]+J~7}}N3Qd}o;ZH_(" type="quiz_set_number_range">
+<value name="min">
+<shadow type="math_number">
+<field name="NUM">2</field>
+</shadow>
+</value>
+<value name="max">
+<shadow type="math_number">
+<field name="NUM">9</field>
+</shadow>
+</value>
+<next>
+<block id="+F_M/E{Eq(oT$;s:!bJ;" type="quiz_set_number_of_choices">
+<value name="count">
+<shadow type="math_number_minmax">
+<mutation min="2" max="6" label="Count" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="~iF[DFA~u1D!XFdVg4d2" type="quiz_keep_score">
+<value name="lives">
+<shadow type="math_number_minmax">
+<mutation min="1" max="10" label="Lives" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id=":C{o/=)L$34(G3(SxpOe" type="quiz_show_question">
+<value name="y">
+<shadow type="math_number_minmax">
+<mutation min="0" max="110" label="Y" />
+<field name="SLIDER">2</field>
+</shadow>
+</value>
+<next>
+<block id="[eS9vq3fqz6E4S%}mCKM" type="variables_set">
+<field name="VAR">duck</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="spritescreate">
+<value name="img">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.duck.duck1</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Player</field>
+</shadow>
+</value>
+</block>
+</value>
+<next>
+<block id="(02GGa3hb.98/zjndom$" type="spritesetpos">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">duck</field>
+</block>
+</value>
+<value name="x">
+<shadow type="positionPicker">
+<field name="index">20</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="positionPicker">
+<field name="index">64</field>
+</shadow>
+</value>
+<next>
+<block id="(NQ!ZfEKHnwc(C-FKZF0" type="spritesetsetstayinscreen">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">duck</field>
+</block>
+</value>
+<value name="on">
+<shadow type="toggleOnOff">
+<field name="on">true</field>
+</shadow>
+</value>
+<next>
+<block id="TWIK~|y)co59*8S`5Ez{" type="game_control_sprite">
+<mutation _expanded="2" />
+<value name="sprite">
+<shadow type="variables_get">
+<field name="VAR">duck</field>
+</shadow>
+</value>
+<value name="vx">
+<shadow type="spriteSpeedPicker">
+<field name="speed">0</field>
+</shadow>
+</value>
+<value name="vy">
+<shadow type="spriteSpeedPicker">
+<field name="speed">100</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

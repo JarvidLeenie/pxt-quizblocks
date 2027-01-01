@@ -23,11 +23,11 @@ function checkQuestion(symbol: string, lo: number, hi: number): void {
     let expected = a * b;
     if (symbol == "+") expected = a + b;
     if (symbol == "-") expected = a - b;
-    if (symbol == "/") expected = a / b;
+    if (symbol == "÷") expected = a / b;
     assert(expected >= 0 && expected == Math.floor(expected), "whole, non-negative: " + text);
     assert(quiz.answer() == expected.toString(), "answer matches: " + text);
     assert(b >= lo && b <= hi, "second number in range: " + text);
-    if (symbol == "/") {
+    if (symbol == "÷") {
         assert(expected >= lo && expected <= hi, "quotient in range: " + text);
     } else {
         assert(a >= lo && a <= hi, "first number in range: " + text);
@@ -61,16 +61,16 @@ function checkOperation(op: quiz.MathOperation, symbol: string): void {
     }
 }
 
-checkQuestion("x", 1, 12);
+checkQuestion("×", 1, 12);
 checkOperation(quiz.MathOperation.Addition, "+");
 checkOperation(quiz.MathOperation.Subtraction, "-");
-checkOperation(quiz.MathOperation.Multiplication, "x");
-checkOperation(quiz.MathOperation.Division, "/");
+checkOperation(quiz.MathOperation.Multiplication, "×");
+checkOperation(quiz.MathOperation.Division, "÷");
 
 // Zero in the range must never cause division by zero.
 quiz.setNumberRange(0, 3);
 for (let i = 0; i < 100; i++) {
-    checkQuestion("/", 1, 3);
+    checkQuestion("÷", 1, 3);
     quiz.submitChoice(0);
 }
 
@@ -102,3 +102,18 @@ quiz.forEachChoice(function (index, text) {
     seen++;
 });
 assert(seen == quiz.numberOfChoices(), "for each choice visits all");
+
+// Wrong answers stay close enough to the right one to be tempting.
+quiz.setMathOperation(quiz.MathOperation.Addition);
+quiz.setNumberRange(1, 12);
+quiz.setNumberOfChoices(4);
+for (let round = 0; round < 200; round++) {
+    const right = parseFloat(quiz.answer());
+    for (let i = 0; i < 4; i++) {
+        assertClose(parseFloat(quiz.choice(i)), right);
+    }
+    quiz.submitChoice(0);
+}
+function assertClose(value: number, right: number): void {
+    assert(Math.abs(value - right) <= 18, value + " is too far from " + right);
+}

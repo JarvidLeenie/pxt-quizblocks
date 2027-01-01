@@ -1,0 +1,341 @@
+<xml xmlns="http://www.w3.org/1999/xhtml">
+<block id="i/;/sJaTQ=sQ;ZmXUo-h" type="quiz_on_correct">
+<statement name="HANDLER">
+<block id="4Cz2z?OG3ZxVlA~lGM}D" type="variables_change">
+<field name="VAR">monsterHealth</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">-1</field>
+</shadow>
+</value>
+<next>
+<block id="m*fNaQxQae-p(1Dy$)pB" type="startEffectOnSprite">
+<mutation _expanded="1" />
+<field name="effect">effects.fire</field>
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">monster</field>
+</block>
+</value>
+<value name="duration">
+<shadow type="timePicker">
+<field name="ms">300</field>
+</shadow>
+</value>
+<next>
+<block id=":EsP+/ZD#PoSlG;/?|(5" type="spritesaytext">
+<value name="this">
+<shadow type="variables_get">
+<field name="VAR">monster</field>
+</shadow>
+</value>
+<value name="text">
+<shadow type="text"><field name="TEXT"></field></shadow>
+<block type="text_join">
+<mutation items="2" />
+<value name="ADD0">
+<shadow type="text">
+<field name="TEXT">HP </field>
+</shadow>
+</value>
+<value name="ADD1">
+<shadow type="text"><field name="TEXT"></field></shadow>
+<block type="variables_get">
+<field name="VAR">monsterHealth</field>
+</block>
+</value>
+</block>
+</value>
+<next>
+<block id="r{s%qlDUI?YEU[]]VGN]" type="controls_if">
+<mutation elseif="0" else="0" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">monsterHealth</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">0</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id="[{,KZbFta`1$Yvd2]0V*" type="variables_change">
+<field name="VAR">level</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<next>
+<block id="-/S8OhGjCbpJ0Dsg`RXC" type="controls_if">
+<mutation elseif="0" else="1" />
+<value name="IF0">
+<shadow type="logic_boolean"><field name="BOOL">TRUE</field></shadow>
+<block type="logic_compare">
+<field name="OP">EQ</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">level</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">4</field>
+</shadow>
+</value>
+</block>
+</value>
+<statement name="DO0">
+<block id=":{#+vXi=h,bXkF%+)=A^" type="gameOver2">
+<value name="win">
+<shadow type="toggleWinLose">
+<field name="win">true</field>
+</shadow>
+</value>
+</block>
+</statement>
+<statement name="ELSE">
+<block id="WpeFKQJ__Q)WZ?(!8$#l" type="function_call">
+<mutation name="nextMonster" />
+</block>
+</statement>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+<comment pinned="false">Battle game&#58; every right answer hits the monster. Bigger monsters use&#10;bigger numbers.</comment>
+</block>
+<block id="wh$}n.Q5hml1WrIl?Tm-" type="quiz_on_incorrect">
+<statement name="HANDLER">
+<block id="Y=u=1Rt~^W/k$3/Mq)k," type="camerashake">
+<value name="amplitude">
+<shadow type="math_number_minmax">
+<mutation min="1" max="8" label="Amplitude" />
+<field name="SLIDER">4</field>
+</shadow>
+</value>
+<value name="duration">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+</block>
+</statement>
+</block>
+<block id="K7T=8!.o$=a6HRZks0V%" type="function_definition">
+<mutation name="nextMonster" >
+</mutation>
+<statement name="STACK">
+<block id=":uRSmd7cnx7NE?G5r7{d" type="variables_set">
+<field name="VAR">monsterHealth</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="math_arithmetic">
+<field name="OP">ADD</field>
+<value name="A">
+<shadow type="math_number">
+<field name="NUM">2</field>
+</shadow>
+</value>
+<value name="B">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">level</field>
+</block>
+</value>
+</block>
+</value>
+<next>
+<block id="/pD?fZ!tLGCTQyTC[IhW" type="quiz_set_number_range">
+<value name="min">
+<shadow type="math_number">
+<field name="NUM">2</field>
+</shadow>
+</value>
+<value name="max">
+<block type="math_arithmetic">
+<field name="OP">ADD</field>
+<value name="A">
+<shadow type="math_number">
+<field name="NUM">3</field>
+</shadow>
+</value>
+<value name="B">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="math_arithmetic">
+<field name="OP">MULTIPLY</field>
+<value name="A">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="variables_get">
+<field name="VAR">level</field>
+</block>
+</value>
+<value name="B">
+<shadow type="math_number">
+<field name="NUM">3</field>
+</shadow>
+</value>
+</block>
+</value>
+</block>
+</value>
+<next>
+<block id="Aj,k)FHfu/~-Kykq.NaC" type="startEffectOnSprite">
+<mutation _expanded="1" />
+<field name="effect">effects.disintegrate</field>
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">monster</field>
+</block>
+</value>
+<value name="duration">
+<shadow type="timePicker">
+<field name="ms">500</field>
+</shadow>
+</value>
+<next>
+<block id="Kcf}AbycmYBb4~pyp)K/" type="spritesaytext">
+<value name="this">
+<shadow type="variables_get">
+<field name="VAR">monster</field>
+</shadow>
+</value>
+<value name="text">
+<shadow type="text"><field name="TEXT"></field></shadow>
+<block type="text_join">
+<mutation items="2" />
+<value name="ADD0">
+<shadow type="text">
+<field name="TEXT">HP </field>
+</shadow>
+</value>
+<value name="ADD1">
+<shadow type="text"><field name="TEXT"></field></shadow>
+<block type="variables_get">
+<field name="VAR">monsterHealth</field>
+</block>
+</value>
+</block>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+<block id="xRRgvHNlG#rZ^u`HECiY" type="pxt-on-start">
+<statement name="HANDLER">
+<block id="TxM)@jU.Ba)Et.p5~w~v" type="gamesetbackgroundcolor">
+<value name="color">
+<shadow type="colorindexpicker">
+<field name="index">12</field>
+</shadow>
+</value>
+<next>
+<block id="E+(N2IZ:(Mg@CnMxY.,4" type="variables_set">
+<field name="VAR">monster</field>
+<value name="VALUE">
+<shadow type="math_number"><field name="NUM">0</field></shadow>
+<block type="spritescreate">
+<value name="img">
+<shadow type="screen_image_picker"/>
+<block type="image_picker">
+<field name="image">sprites.kaiju.kaijuMomLarge</field>
+</block>
+</value>
+<value name="kind">
+<shadow type="spritekind">
+<field name="MEMBER">Enemy</field>
+</shadow>
+</value>
+</block>
+</value>
+<next>
+<block id="Qpd^8+HUl((]-ZPH+UX8" type="spritesetpos">
+<value name="sprite">
+<block type="variables_get">
+<field name="VAR">monster</field>
+</block>
+</value>
+<value name="x">
+<shadow type="positionPicker">
+<field name="index">118</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="positionPicker">
+<field name="index">78</field>
+</shadow>
+</value>
+<next>
+<block id="i)who_+62Ggh^!$[x@B0" type="variables_set">
+<field name="VAR">level</field>
+<value name="VALUE">
+<shadow type="math_number">
+<field name="NUM">1</field>
+</shadow>
+</value>
+<next>
+<block id="^;F$h2~.6^m@v{xemB#4" type="quiz_set_math_operation">
+<field name="op">quiz.MathOperation.Division</field>
+<next>
+<block id="/q]G2R~I+I9*S_PL.$(%" type="function_call">
+<mutation name="nextMonster" />
+<next>
+<block id="$.xt5p`TWxhO08WkTwT1" type="quiz_keep_score">
+<value name="lives">
+<shadow type="math_number_minmax">
+<mutation min="1" max="10" label="Lives" />
+<field name="SLIDER">3</field>
+</shadow>
+</value>
+<next>
+<block id="0%_f=~Z)a[txCk5uqqjI" type="quiz_show_panel">
+<value name="x">
+<shadow type="math_number">
+<field name="NUM">4</field>
+</shadow>
+</value>
+<value name="y">
+<shadow type="math_number">
+<field name="NUM">24</field>
+</shadow>
+</value>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</next>
+</block>
+</statement>
+</block>
+</xml>

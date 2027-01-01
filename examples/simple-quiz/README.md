@@ -1,14 +1,10 @@
-# QuizBlocks example: panel quiz
+# Times Table Quiz
 
-A complete multiplication quiz in four blocks. Up and Down choose, A answers.
+![Times Table Quiz](./thumbnail.png)
 
-## Build it in blocks
+Quiz game, multiplication. Up and Down choose, A answers. The smallest possible game: four blocks.
 
-Add QuizBlocks from Extensions, then put these in **on start**:
+- [Play](https://arcade.makecode.com/---run?id=github:JarvidLeenie/pxt-quizblocks/examples/simple-quiz)
+- [Edit the blocks](https://arcade.makecode.com/#pub:github:JarvidLeenie/pxt-quizblocks/examples/simple-quiz)
 
-1. `set math operation to multiplication`
-2. `set numbers from 1 to 10`
-3. `keep score with 3 lives`
-4. `show question panel at x 4 y 20`
-
-Or paste `main.ts` into the JavaScript tab and switch to Blocks.
+Change `set math operation to` and `set numbers from` to practice something else.
